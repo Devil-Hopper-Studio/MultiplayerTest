@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiplayer</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: rgb(20, 24, 31);
+      overscroll-behavior: none;
+    }
+
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      /* Sul telefono i gesti sono tutti per il gioco: niente zoom, scorrimento o selezione. */
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* La casella in cui si scrive dal telefono: la crea Unity, bianca, in fondo alla pagina.
+       Sotto i 16 px gli iPhone ingrandirebbero la pagina a ogni messaggio. */
+    body > div:not([id]) {
+      box-sizing: border-box;
+      border: solid rgb(62, 72, 88) !important;
+      border-width: 1px 0 0 !important;
+      border-radius: 0 !important;
+      background: rgb(32, 38, 48) !important;
+    }
+
+    body > div:not([id]) > * {
+      font: 18px system-ui, sans-serif;
+      color: rgb(238, 240, 244);
+      background: none;
+    }
+
+    body > div:not([id]) > button {
+      font-weight: bold;
+      color: rgb(36, 24, 8);
+      background: rgb(244, 182, 96) !important;
+    }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      font: 18px system-ui, sans-serif;
+      color: rgb(238, 240, 244);
+      background: rgb(20, 24, 31);
+    }
+
+    #loading progress {
+      width: min(320px, 100%);
+      accent-color: rgb(244, 182, 96);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading" role="status">
+    <span>Caricamento…</span>
+    <progress value="0"></progress>
+  </div>
+
+  <script>
+    // Quando la scheda è nascosta Unity manda avanti il gioco con setInterval, ma dopo circa un minuto il browser fa
+    // scattare i timer della pagina una volta al minuto e il giocatore uscirebbe dalla partita. Quelli di un worker no.
+    const clock = new Worker("clock.js");
+    const callbacks = new Map();
+    let lastTimer = 0;
+    clock.onmessage = ({ data: id }) => callbacks.get(id)?.();
+
+    window.setInterval = (callback, delay = 0, ...values) => {
+      callbacks.set(++lastTimer, () => callback(...values));
+      clock.postMessage({ id: lastTimer, delay });
+      return lastTimer;
+    };
+    window.clearInterval = id => {
+      callbacks.delete(id);
+      clock.postMessage({ id });
+    };
+  </script>
+  <script src="Build/Web.loader.js"></script>
+  <script>
+    // Unity riconosce i telefoni dal nome del browser, ma gli iPad e altri tablet si presentano come un computer:
+    // si vede dal fatto che si usano soprattutto con il dito.
+    const touch = matchMedia("(pointer: coarse)").matches;
+    if (touch && !navigator.appVersion.includes("Mobile"))
+      Object.defineProperty(navigator, "appVersion", { value: navigator.appVersion + " Mobile" });
+
+    const loading = document.querySelector("#loading");
+    const message = loading.querySelector("span");
+    const progress = loading.querySelector("progress");
+
+    function fail(reason) {
+      console.error(reason);
+      message.textContent = "Il gioco non si è avviato. Prova con una versione aggiornata di Chrome, Edge, Firefox o Safari.";
+      progress.hidden = true;
+      loading.hidden = false;
+    }
+
+    createUnityInstance(document.querySelector("#unity-canvas"), {
+      dataUrl: "Build/Web.data.unityweb",
+      frameworkUrl: "Build/Web.framework.js.unityweb",
+      codeUrl: "Build/Web.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Multiplayer",
+      productVersion: "0.1.0",
+      // Senza questo, impostazioni e voci create andrebbero perse chiudendo la pagina.
+      autoSyncPersistentDataPath: true,
+      // Gli schermi dei telefoni hanno più punti di quanti se ne vedano: disegnarli tutti costerebbe solo batteria.
+      devicePixelRatio: touch ? Math.min(devicePixelRatio, 2) : undefined,
+      showBanner: (text, type) => type === "error" ? fail(text) : console.warn(text),
+    }, value => progress.value = value)
+      .then(() => loading.hidden = true)
+      .catch(fail);
+  </script>
+</body>
+</html>
