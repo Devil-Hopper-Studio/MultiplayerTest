@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Multiplayer</title>
+
+  <!-- Dal telefono si può aggiungere alla schermata Home: da lì si apre come un'app, senza le barre del browser. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="theme-color" content="#14181f">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
   <style>
     html, body {
       height: 100%;
@@ -147,6 +155,12 @@
           event.preventDefault();
       });
 
+    // Se la pagina non è in primo piano, o si è appena premuto Esc, il browser rifiuta di catturare il mouse. Il gioco ci riprova
+    // al clic dopo, ma Unity lo prenderebbe per un errore e lo mostrerebbe in una finestra.
+    const canvas = document.querySelector("#unity-canvas");
+    if (canvas.requestPointerLock)
+      canvas.requestPointerLock = options => Element.prototype.requestPointerLock.call(canvas, options)?.catch(() => { });
+
     const loading = document.querySelector("#loading");
     const message = loading.querySelector("span");
     const progress = loading.querySelector("progress");
@@ -158,14 +172,18 @@
       loading.hidden = false;
     }
 
-    createUnityInstance(document.querySelector("#unity-canvas"), {
+    createUnityInstance(canvas, {
       dataUrl: "Build/Web.data.unityweb",
       frameworkUrl: "Build/Web.framework.js.unityweb",
       codeUrl: "Build/Web.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Multiplayer",
-      productVersion: "0.0.6",
+      productVersion: "0.0.7",
+      // A ogni avvio chiede al sito se c'è una versione nuova e scarica solo ciò che è cambiato. Altrimenti il browser potrebbe
+      // tenersi per un po' alcuni file di quella vecchia, e i pezzi di due versioni non funzionano insieme.
+      // Da qui passano anche le richieste del gioco in rete, che non vanno mai conservate: senza, online non si entra.
+      cacheControl: url => url.startsWith("Build/") ? "must-revalidate" : "no-store",
       // Senza questo, impostazioni e voci create andrebbero perse chiudendo la pagina.
       autoSyncPersistentDataPath: true,
       // Gli schermi dei telefoni hanno più punti di quanti se ne vedano: disegnarli tutti costerebbe solo batteria.

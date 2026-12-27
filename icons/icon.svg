@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- I giocatori come sono prima di scegliere un personaggio. Sta tutto nel cerchio centrale: i telefoni ritagliano gli angoli. -->
+  <defs>
+    <radialGradient id="ground" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#3a475c"/>
+      <stop offset="1" stop-color="#14181f"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="0" x2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".28"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ground)"/>
+  <ellipse cx="256" cy="388" rx="172" ry="24" fill="#0b0e13" opacity=".55"/>
+  <g>
+    <rect x="100" y="186" width="106" height="196" rx="53" fill="#6ea8e0"/>
+    <rect x="100" y="186" width="106" height="196" rx="53" fill="url(#shade)"/>
+    <rect x="128" y="220" width="76" height="34" rx="17" fill="#171a21"/>
+  </g>
+  <g>
+    <rect x="306" y="186" width="106" height="196" rx="53" fill="#7cc48a"/>
+    <rect x="306" y="186" width="106" height="196" rx="53" fill="url(#shade)"/>
+    <rect x="308" y="220" width="76" height="34" rx="17" fill="#171a21"/>
+  </g>
+  <g>
+    <rect x="182" y="128" width="148" height="268" rx="74" fill="#f4b660"/>
+    <rect x="182" y="128" width="148" height="268" rx="74" fill="url(#shade)"/>
+    <rect x="204" y="176" width="104" height="48" rx="24" fill="#171a21"/>
+    <rect x="220" y="186" width="34" height="10" rx="5" fill="#fff" opacity=".35"/>
+  </g>
+</svg>
