@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Multiplayer</title>
+  <title>Creutopia</title>
 
   <!-- Dal telefono si può aggiungere alla schermata Home: da lì si apre come un'app, senza le barre del browser. -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -71,6 +71,11 @@
       background: rgb(20, 24, 31);
     }
 
+    #loading img {
+      width: min(420px, 100%);
+      margin-bottom: 8px;
+    }
+
     #loading progress {
       width: min(320px, 100%);
       accent-color: rgb(244, 182, 96);
@@ -84,6 +89,7 @@
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="loading" role="status">
+    <img src="icons/logo.svg" alt="Creutopia">
     <span>Caricamento…</span>
     <progress value="0"></progress>
   </div>
@@ -178,8 +184,8 @@
       codeUrl: "Build/Web.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
-      productName: "Multiplayer",
-      productVersion: "0.1.1",
+      productName: "Creutopia",
+      productVersion: "0.1.2",
       // A ogni avvio chiede al sito se c'è una versione nuova e scarica solo ciò che è cambiato. Altrimenti il browser potrebbe
       // tenersi per un po' alcuni file di quella vecchia, e i pezzi di due versioni non funzionano insieme.
       // Da qui passano anche le richieste del gioco in rete, che non vanno mai conservate: senza, online non si entra.
