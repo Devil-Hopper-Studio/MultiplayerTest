@@ -97,6 +97,24 @@
       callbacks.delete(id);
       clock.postMessage({ id });
     };
+
+    // I tasti dei controller che non conosce, Chrome su Android li mette nello stesso ordine degli altri, ma senza garantirlo:
+    // Unity allora proverebbe a descriverli da sé, e con tanti tasti non ci riesce. Qui passano per controller normali.
+    if (navigator.getGamepads && navigator.userAgent.includes("Android")) {
+      const accept = pad => pad && !pad.mapping && pad.axes.length >= 4 && pad.buttons.length >= 16 ? {
+        id: pad.id,
+        index: pad.index,
+        connected: pad.connected,
+        timestamp: pad.timestamp,
+        mapping: "standard",
+        axes: pad.axes.slice(0, 4),
+        buttons: pad.buttons.slice(0, 17),
+      } : pad;
+      const getGamepads = navigator.getGamepads.bind(navigator);
+      navigator.getGamepads = () => Array.from(getGamepads(), accept);
+      for (const name of ["gamepadconnected", "gamepaddisconnected"])
+        window.addEventListener(name, event => Object.defineProperty(event, "gamepad", { value: accept(event.gamepad) }), true);
+    }
   </script>
   <script src="Build/Web.loader.js"></script>
   <script>
@@ -105,6 +123,29 @@
     const touch = matchMedia("(pointer: coarse)").matches;
     if (touch && !navigator.appVersion.includes("Mobile"))
       Object.defineProperty(navigator, "appVersion", { value: navigator.appVersion + " Mobile" });
+
+    // Quanto vale uno scatto della rotella dipende dal browser, dallo zoom della pagina e dalle impostazioni del PC: al gioco
+    // arriva sempre lo stesso. I movimenti più piccoli sono quelli di un trackpad.
+    const notch = amount => Math.abs(amount) < 30 ? amount : 100 * Math.sign(amount);
+    addEventListener("wheel", event => {
+      if (!event.isTrusted)
+        return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const { clientX, clientY, screenX, screenY, buttons, ctrlKey, shiftKey, altKey, metaKey } = event;
+      event.target.dispatchEvent(new WheelEvent("wheel", {
+        deltaX: notch(event.deltaX), deltaY: notch(event.deltaY), bubbles: true, cancelable: true,
+        clientX, clientY, screenX, screenY, buttons, ctrlKey, shiftKey, altKey, metaKey
+      }));
+    }, { capture: true, passive: false });
+
+    // Ctrl, Alt e Tab sono tasti del gioco: intanto il browser non deve aprire il suo menu o passare ai suoi pulsanti.
+    for (const kind of ["keydown", "keyup"])
+      addEventListener(kind, event => {
+        if (event.key === "Alt" || event.key === "Tab")
+          event.preventDefault();
+      });
 
     const loading = document.querySelector("#loading");
     const message = loading.querySelector("span");
@@ -124,7 +165,7 @@
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Multiplayer",
-      productVersion: "0.1.0",
+      productVersion: "0.0.6",
       // Senza questo, impostazioni e voci create andrebbero perse chiudendo la pagina.
       autoSyncPersistentDataPath: true,
       // Gli schermi dei telefoni hanno più punti di quanti se ne vedano: disegnarli tutti costerebbe solo batteria.
